@@ -4973,13 +4973,25 @@ function bkTex(r,S){const k=S.p,sh=IM[S.s],pt=IM[S.pt],skin=k[BKR[r]],key=['bk',
   else if(/^arm/.test(r)){if(sh&&f<5)fill(cx,cy,0,sd?(sh.ls?1:.42):1,sh.k,sd&&full?pat:null)}
   else if(/^leg/.test(r)){if(pt&&f<5)fill(cx,cy,0,sd&&pt.sh?.55:1,pt.k)}}
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;return TC[key]=t}
+// cabeça clássica: cilindro liso com topo bem arredondado e base levemente arredondada
+const hg=(R,H,bt,bb)=>{const pts=[new THREE.Vector2(0,-H/2)],n=10;
+ for(let i=0;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI/2;pts.push(new THREE.Vector2(R-bb+Math.cos(a)*bb,-H/2+bb+Math.sin(a)*bb))}
+ for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;pts.push(new THREE.Vector2(R-bt+Math.cos(a)*bt,H/2-bt+Math.sin(a)*bt))}
+ pts.push(new THREE.Vector2(0,H/2));const g=new THREE.LatheGeometry(pts,64,Math.PI),p=g.attributes.position,uv=g.attributes.uv;
+ for(let i=0;i<p.count;i++)uv.setY(i,(p.getY(i)+H/2)/H);return g};
+function headTex(S,R,H){const skin=S.p.h,key=['hd',skin,S.f,R.toFixed(2)].join('|');if(TC[key])return TC[key];
+ const W=1024,Hc=Math.round(W*H/(2*Math.PI*R)),c=document.createElement('canvas');c.width=W;c.height=Hc;const x=c.getContext('2d');x.fillStyle=skin;x.fillRect(0,0,W,Hc);
+ const sz=W*.229;x.drawImage(faceTex(S.f).image,W/2-sz/2,Hc*.52-sz/2,sz,sz);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return TC[key]=t}
 const BKR={head:'h',torso:'t',armL:'la',armR:'ra',legL:'ll',legR:'rl'};
 function dress(P,S,ov){const k=S.p,sh=IM[S.s],pt=IM[S.pt],C=(r,c)=>P[r].m.material.color.set(c).convertSRGBToLinear();
  C('head',k.h);C('torso',sh?sh.k:k.t);C('armL',sh&&sh.ls?sh.k:k.la);C('armR',sh&&sh.ls?sh.k:k.ra);C('legL',pt&&!pt.sh?pt.k:k.ll);C('legR',pt&&!pt.sh?pt.k:k.rl);
- const bs=S.bs||{};Object.keys(BKR).forEach(r=>{const m=P[r].m,b=P[r].b,on=bs[BKR[r]]=='k';m.material.visible=!on;if(!on)return;
-  const z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),mn=Math.min(z.x,z.y,z.z),e=new THREE.Mesh(rbox(z.x,z.y,z.z,mn*(r=='head'?.2:.11)),new THREE.MeshStandardMaterial(r=='head'?{color:m.material.color.clone(),roughness:.7}:{map:bkTex(r,S),roughness:.7}));e.position.copy(c);ov(r,e)});
+ const bs=S.bs||{},Hb=P.head.b,Lb=P.legL.b,Rb=P.legR.b,Tb=P.torso.b,st=(Hb.min.y-Math.min(Lb.min.y,Rb.min.y))/4,tcx=(Tb.min.x+Tb.max.x)/2,tcz=(Tb.min.z+Tb.max.z)/2,ty=Hb.min.y-st,ly=Hb.min.y-3*st,
+  BKG={torso:[2*st,2*st,st,tcx,ty,tcz],armL:[st,2*st,st,tcx+1.5*st,ty,tcz],armR:[st,2*st,st,tcx-1.5*st,ty,tcz],legL:[st,2*st,st,tcx+.5*st,ly,tcz],legR:[st,2*st,st,tcx-.5*st,ly,tcz]};
+ Object.keys(BKR).forEach(r=>{const m=P[r].m,on=bs[BKR[r]]=='k';m.material.visible=!on;if(!on)return;let g=BKG[r];if(!g){const z=P[r].b.getSize(new THREE.Vector3()),c=P[r].b.getCenter(new THREE.Vector3());g=[z.x,z.y,z.z,c.x,c.y,c.z]}
+  const mn=Math.min(g[0],g[1],g[2]),R=(g[0]+g[2])/4,e=r=='head'?new THREE.Mesh(hg(R,g[1],.55*R,.2*R),new THREE.MeshStandardMaterial({map:headTex(S,R,g[1]),roughness:.7,side:THREE.DoubleSide})):new THREE.Mesh(rbox(g[0],g[1],g[2],mn*.1),new THREE.MeshStandardMaterial({map:bkTex(r,S),roughness:.7}));e.position.set(g[3],g[4],g[5]);ov(r,e)});
  const ctr=b=>b.getCenter(new THREE.Vector3()),sz=b=>b.getSize(new THREE.Vector3()),hb=P.head.b,hc=ctr(hb),hw=sz(hb).x,tb=P.torso.b,tc=ctr(tb),ts=sz(tb);
- const f=new THREE.Mesh(new THREE.PlaneGeometry(hw*.9,hw*.9),new THREE.MeshBasicMaterial({map:faceTex(S.f),transparent:true}));f.position.set(hc.x,hc.y,hb.max.z+.012);ov('head',f);
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(hw*.9,hw*.9),new THREE.MeshBasicMaterial({map:faceTex(S.f),transparent:true}));f.position.set(hc.x,hc.y,hb.max.z+.012);if(bs.h!='k')ov('head',f);
  if(sh&&sh.p&&bs.t!='k'){const d=new THREE.Mesh(new THREE.PlaneGeometry(ts.x*.88,ts.y*.7),new THREE.MeshStandardMaterial({map:clothTex(sh),roughness:.65}));d.position.set(tc.x,tc.y-ts.y*.1,tb.max.z+.012);ov('torso',d)}
  if(sh&&!sh.ls)['armL','armR'].filter(q=>bs[BKR[q]]!='k').forEach(r=>{const b=P[r].b,c=ctr(b),s=sz(b);ov(r,mm(new THREE.BoxGeometry(s.x+.05,s.y*.42,s.z+.05),sh.k,c.x,b.max.y-s.y*.21,c.z))});
  if(pt&&pt.sh)['legL','legR'].filter(q=>bs[BKR[q]]!='k').forEach(r=>{const b=P[r].b,c=ctr(b),s=sz(b);ov(r,mm(new THREE.BoxGeometry(s.x+.05,s.y*.55,s.z+.05),pt.k,c.x,b.max.y-s.y*.275,c.z))});
