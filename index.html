@@ -5140,7 +5140,7 @@ function step(dt){dt=Math.min(dt,.05);HB.forEach(f=>{try{f(dt)}catch(e){log('err
  mv('x',mx*PL.WalkSpeed*dt);mv('z',mz*PL.WalkSpeed*dt);mv('y',vy*dt);
  if(l>.1)AV.turn(Math.atan2(mx,mz),dt);PM.position.set(P.x,P.y-HX.y,P.z);AV.tick(dt,l>.1);
  U.forEach(o=>{if(!o.th||!o.th.length||o.dead)return;const t=ov(PL,o,.15);if(t&&!o.tc)o.th.forEach(h=>{try{const x=h(PL);x&&x.catch&&x.catch(e=>log('erro: '+e.message,'e'))}catch(e){log('erro: '+e.message,'e')}});o.tc=t});
- if(PL.Health<=0||P.y<-120)die();const d=new THREE.Vector3(P.x,P.y+1,P.z).sub(OC.target);OC.target.add(d);C.position.add(d);
+ if(PL.Health<=0||P.y<-120)die();const d=new THREE.Vector3(P.x,P.y+2,P.z).sub(OC.target);OC.target.add(d);C.position.add(d);
  $('hud').textContent='❤ '+Math.max(0,Math.ceil(PL.Health))+(UI.sc?'\n'+UI.sc:'')}
 let lt=performance.now();(function loop(t){requestAnimationFrame(loop);const dt=(t-lt)/1000;lt=t;if(pl)step(dt);OC.update();R.render(S,C)})(lt);
 // ---- publicar
@@ -5354,13 +5354,13 @@ $('ci').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')s
 $('chat').hidden=true;
 $('gpg').innerHTML='<div class="pc"><div class="av"><img id="sk" alt="" hidden><span id="sk0">🥓</span></div><div class="nm">'+esc(ME)+'</div><div class="hn">@'+esc(ME)+'</div></div>';
 // foto do personagem no menu (renderiza só o PM, fundo transparente)
-function snap(){try{const W=280,H=340,rt=new THREE.WebGLRenderTarget(W,H);
+function snap(){try{const W=280,H=340,rt=new THREE.WebGLRenderTarget(W,H);window.__ghostSnap&&__ghostSnap(true);
 const cam=new THREE.PerspectiveCamera(30,W/H,.1,100),c=PM.position.clone();c.y+=2.5;const f=new THREE.Vector3(0,0,1).applyQuaternion(PM.quaternion);cam.position.copy(c).addScaledVector(f,13);cam.lookAt(c);
 const vis=[];S.children.forEach(o=>{if(o!==PM&&!o.isLight){vis.push([o,o.visible]);o.visible=false}});
 const bg=S.background,ca=R.getClearAlpha(),cc=R.getClearColor(new THREE.Color()).clone();
 S.background=null;R.setClearColor(0x000000,0);R.setRenderTarget(rt);R.render(S,cam);
 const px=new Uint8Array(W*H*4);R.readRenderTargetPixels(rt,0,0,W,H,px);
-R.setRenderTarget(null);R.setClearColor(cc,ca);S.background=bg;vis.forEach(([o,v])=>o.visible=v);rt.dispose();
+R.setRenderTarget(null);R.setClearColor(cc,ca);S.background=bg;vis.forEach(([o,v])=>o.visible=v);rt.dispose();window.__ghostSnap&&__ghostSnap(false);
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),id=x.createImageData(W,H);
 for(let r=0;r<H;r++)id.data.set(px.subarray((H-1-r)*W*4,(H-r)*W*4),r*W*4);x.putImageData(id,0,0);
 $('sk').src=cv.toDataURL('image/png');$('sk').hidden=false;$('sk0').hidden=true}catch(e){}}
@@ -5414,6 +5414,15 @@ addEventListener('keydown',e=>{const el=e.target||{},inp=/INPUT|TEXTAREA|SELECT/
  if(inp)return;
  if(e.key===';'||e.key==='/'){e.preventDefault();e.stopImmediatePropagation();setChat(true)}
 },true);
+
+// ---- zoom: câmera gira em volta da cabeça; perto vira fantasma; bem perto vira primeira pessoa ----
+OC.minDistance=.4;
+let ga=1,gf=0;
+function ghost(a){PM.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m)return;if(m.userData.o0===undefined)m.userData.o0=m.opacity;m.transparent=a<1||m.userData.o0<1;m.opacity=m.userData.o0*a;m.depthWrite=a>=1;})})}
+window.__ghostSnap=on=>{ghost(on?1:ga)};
+(function gl(){requestAnimationFrame(gl);try{const d=C.position.distanceTo(OC.target),a=Math.max(0,Math.min(1,(d-1.2)/2.8));
+ if(a!==ga||++gf%30===0){ga=a;ghost(a)}
+ document.body.classList.toggle('fp',d<1.2)}catch(e){}})();
 $('rb').onclick=$('mn').onclick=menu;$('e1').onclick=menu;$('e2').onclick=()=>{respawn();menu()};$('e3').onclick=askLeave;$('cn').onclick=()=>$('cfm').hidden=true;$('cy').onclick=leave;
 })();
 </script>
