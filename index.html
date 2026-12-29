@@ -5185,7 +5185,7 @@ function NewPart(p){p=p||{};const o=rt(Object.assign(mk(),p));o.Class='Part';o.P
 const WS={GetChildren:()=>U.filter(o=>o.Class=='Part'&&!o.dead),Find:n=>U.find(o=>o.Name==n&&!o.dead)||null,FindFirstChild:n=>WS.Find(n)};
 let mt=0;const UI={Gui(){const d=document.createElement('div');d.className='sgui';d.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5';$('vp').append(d);return d},Message(t,s){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',(s||3)*1000)},Score(t){UI.sc=t}};
 const LBS=[];function Label(t,x,y,z,o){o=o||{};const c=document.createElement('canvas'),g=c.getContext('2d');c.width=640;c.height=160;let fs=64;g.font='700 '+fs+'px system-ui,sans-serif';const tw=g.measureText(t).width;if(tw>560){fs=Math.floor(64*560/tw);g.font='700 '+fs+'px system-ui,sans-serif'}const w=Math.min(620,Math.min(tw,560)+60);g.fillStyle='rgba(12,14,20,.7)';g.beginPath();g.roundRect((640-w)/2,28,w,104,28);g.fill();g.fillStyle=o.color||'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,320,82);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,fog:false,depthWrite:false})),k=o.size||3;sp.scale.set(k*4,k,1);sp.position.set(x,y,z);S.add(sp);LBS.push(sp);return sp}
-function play(){stop();LBS.splice(0).forEach(q=>S.remove(q));save();pl=true;gen++;AV.load();const g=gen;U=O.filter(o=>o.Class=='Part').map(o=>rt(JSON.parse(JSON.stringify(o))));rebuild(U);if(SB){S.remove(SB);SB=null}HB=[];KH={};dd=[];dead=false;PL.Health=100;PL.WalkSpeed=16;PL.JumpPower=50;UI.sc='';spawn();S.add(PM);OC.mouseButtons.LEFT=0;OC.maxPolarAngle=Math.PI*.49;
+function play(){stop();LBS.splice(0).forEach(q=>S.remove(q));save();pl=true;gen++;AV.load();const g=gen;U=O.filter(o=>o.Class=='Part').map(o=>rt(JSON.parse(JSON.stringify(o))));rebuild(U);if(SB){S.remove(SB);SB=null}HB=[];KH={};dd=[];dead=false;PL.Health=100;PL.WalkSpeed=16;PL.JumpPower=50;UI.sc='';spawn();S.add(PM);OC.mouseButtons.LEFT=0;OC.maxPolarAngle=Math.PI*.89;
  const wait=s=>new Promise(r=>setTimeout(()=>{if(g==gen)r()},Math.max(16,(s||.03)*1000))),hb=f=>HB.push(f),onKey=(k,f)=>KH[String(k).toLowerCase()]=f,rnd=(a,b)=>a+Math.random()*(b-a);
  const exec=s=>{try{const src=s.Source.replace(/(?<!await\s+)\bwait\s*\(/g,'await wait(').replace(/\bfunction\b/g,'async function').replace(/(\([^()]*\)|\b\w+)\s*=>/g,'async $1 =>').replace(/\.(find|findIndex|filter|some|every|map|sort|reduce|flatMap)\(\s*async\s+/g,'.$1(');new Function('workspace','player','ui','Part','wait','Heartbeat','onKey','print','random','Label','return (async()=>{'+src+'\n})()')(WS,PL,UI,NewPart,wait,hb,onKey,print,rnd,Label).catch(e=>log('['+s.Name+'] erro: '+e.message,'e'))}catch(e){log('['+s.Name+'] erro: '+e.message,'e')}};
  INV.Clear();O.filter(o=>o.Class=='Script'&&RUNP.includes(o.Parent||'ServerScriptService')).forEach(s=>{if(!s.Tool)exec(s);else if(s.Parent=='StarterPack')INV.Add(s.Name,{icon:s.Icon,use:()=>exec(s)})});log('▶ Jogo iniciado')}
@@ -5241,9 +5241,9 @@ function step(dt){dt=Math.min(dt,.05);HB.forEach(f=>{try{f(dt)}catch(e){log('err
  $('hud').textContent=UI.sc||'';if(!dead&&PL.Health<PL.MaxHealth)PL.Health=Math.min(PL.MaxHealth,PL.Health+PL.MaxHealth*.01*dt);vida(PL.Health/PL.MaxHealth)}
 // câmera como no Roblox: aproxima quando uma parede fica entre ela e o jogador
 const SL=shiftLock($('cv'),C,OC,()=>pl);const CAMRAY=new THREE.Raycaster();function popRender(){const d=C.position.clone().sub(OC.target),len=d.length(),old=C.position.clone(),walls=[];
- M.forEach(m=>{const o=m.userData.o;if(m.visible&&o.CanCollide&&!(o.Transparency>0)&&o.Size.y>=8&&o.Mat!='Truss')walls.push(m)});
+ M.forEach(m=>{const o=m.userData.o;if(m.visible&&o.CanCollide&&!(o.Transparency>0)&&(o.Size.y>=8||d.y<0)&&o.Mat!='Truss')walls.push(m)});
  d.normalize();CAMRAY.set(OC.target,d);CAMRAY.far=len;S.updateMatrixWorld();const h=CAMRAY.intersectObjects(walls,false)[0];
- if(h)C.position.copy(OC.target).addScaledVector(d,Math.max(.5,h.distance-1));SL.render(()=>R.render(S,C));C.position.copy(old)}
+ if(h)C.position.copy(OC.target).addScaledVector(d,Math.max(.5,h.distance-1));const pv=PM.visible;if(h&&h.distance<3.5)PM.visible=false;SL.render(()=>R.render(S,C));PM.visible=pv;C.position.copy(old)}
 let lt=performance.now();(function loop(t){requestAnimationFrame(loop);const dt=(t-lt)/1000;lt=t;if(pl)step(dt);OC.update();if(pl)popRender();else R.render(S,C)})(lt);
 // ---- publicar
 let IC=null,TH=null;const chk=()=>{$('pg').disabled=!($('pn').value.trim()&&IC&&TH)};
@@ -5743,7 +5743,7 @@ const camera=new THREE.PerspectiveCamera(60,1,0.1,1000);
 camera.position.set(0,5,10);
 const controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=false;controls.enablePan=false;
-controls.minDistance=4;controls.maxDistance=60;controls.maxPolarAngle=Math.PI/2-0.05;
+controls.minDistance=4;controls.maxDistance=60;controls.maxPolarAngle=Math.PI*.89;
 smoothZoom(canvas,camera,controls);
 // zoom suave como no Roblox: roda do mouse, pinça e teclas I (aproxima) / O (afasta)
 function smoothZoom(cv,cam,oc){oc.enableZoom=false;let goal=null,last=0,t0=performance.now(),pinch=0;const held={},P=new Map();
@@ -5985,7 +5985,10 @@ function angDiff(a,b){return ((b-a+Math.PI*3)%(Math.PI*2))-Math.PI}
   sun.position.set(player.position.x+30,player.position.y+50,player.position.z+20);
   sun.target.position.copy(player.position);
   window.MPtick&&MPtick(dt,moving);
-  SL.render(()=>renderer.render(scene,camera));
+  // olhando para cima: a câmera chega mais perto em vez de atravessar o chão
+  const old=camera.position.clone(),pv=player.visible;
+  if(old.y<.5){const k=Math.max(0,(controls.target.y-.5)/(controls.target.y-old.y));camera.position.lerpVectors(controls.target,old,k);if(camera.position.distanceTo(controls.target)<3.5)player.visible=false}
+  SL.render(()=>renderer.render(scene,camera));player.visible=pv;camera.position.copy(old);
 })();
 </script>
 <script type="text/plain" id="g-gui">(()=>{const $=i=>document.getElementById(i);const ME=window.PN||'Jogador';$('pls').textContent=ME;let open=false,un=0,tab='a';
@@ -6069,7 +6072,7 @@ jb.addEventListener('pointerdown',()=>jb.classList.add('dn'));['pointerup','poin
 try{controls.touches={ONE:-1,TWO:-1}}catch(x){}
 const tp=new Map();let pd=0;const pdist=()=>{const a=[...tp.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
 function orbit(dx,dy){const o=camera.position.clone().sub(controls.target),sp=new THREE.Spherical().setFromVector3(o),k=2*Math.PI/innerHeight*(controls.rotateSpeed||1);
- sp.theta-=dx*k;sp.phi=Math.max(.05,Math.min(Math.PI/2-.05,sp.phi-dy*k));o.setFromSpherical(sp);camera.position.copy(controls.target).add(o);camera.lookAt(controls.target)}
+ sp.theta-=dx*k;sp.phi=Math.max(.05,Math.min(controls.maxPolarAngle,sp.phi-dy*k));o.setFromSpherical(sp);camera.position.copy(controls.target).add(o);camera.lookAt(controls.target)}
 canvas.__ownPinch=true;function zoom(f){canvas.__zoom&&canvas.__zoom(f)}
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===2)pd=pdist();try{canvas.setPointerCapture(e.pointerId)}catch(x){}});
 canvas.addEventListener('pointermove',e=>{const p=tp.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
