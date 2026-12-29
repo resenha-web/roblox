@@ -5074,6 +5074,25 @@ const SERV=['Workspace','Players','Lighting','ReplicatedStorage','ServerScriptSe
 const R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true}),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(60,1,.1,2000);
 S.background=new THREE.Color('#87b8e8');S.add(new THREE.HemisphereLight(0xffffff,0x667788,.95));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(40,80,30);S.add(dl);
 C.position.set(30,24,30);const OC=new THREE.OrbitControls(C,$('cv'));OC.mouseButtons={LEFT:-1,MIDDLE:1,RIGHT:0};OC.target.set(0,2,0);OC.enableDamping=false;
+smoothZoom($('cv'),C,OC);
+// zoom suave como no Roblox: roda do mouse, pinça e teclas I (aproxima) / O (afasta)
+function smoothZoom(cv,cam,oc){oc.enableZoom=false;let goal=null,last=0,t0=performance.now(),pinch=0;const held={},P=new Map();
+ const dist=()=>cam.position.distanceTo(oc.target),push=f=>{if(oc.enabled===false)return;goal=Math.max(oc.minDistance||.4,Math.min(oc.maxDistance,500,(goal===null?dist():goal)*f))};
+ const busy=e=>{const m=document.getElementById('esc');return (m&&!m.hidden)||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')};
+ cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY*(e.deltaMode===1?33:1);push(Math.exp(Math.max(-300,Math.min(300,d))*.0015))},{passive:false});
+ addEventListener('keydown',e=>{const c=e.code;if((c!=='KeyI'&&c!=='KeyO')||e.repeat||e.ctrlKey||e.metaKey||e.altKey||busy(e))return;held[c]=true;push(c==='KeyI'?.85:1/.85)});
+ addEventListener('keyup',e=>{held[e.code]=false});addEventListener('blur',()=>{held.KeyI=held.KeyO=false;P.clear()});
+ const gap=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||cv.__ownPinch)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2)pinch=gap()});
+ addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(P.size===2){const g=gap();if(g>0&&pinch>0)push(pinch/g);pinch=g}});
+ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{P.delete(e.pointerId)});
+ cv.__zoom=push;
+ (function z(t){requestAnimationFrame(z);const dt=Math.max(0,Math.min(.05,(t-t0)/1000));t0=t;
+  if(held.KeyI)push(Math.exp(-1.8*dt));if(held.KeyO)push(Math.exp(1.8*dt));if(goal===null)return;
+  const d=dist();if(last&&Math.abs(d-last)>1){goal=null;last=0;return}
+  let n=d*Math.pow(goal/d,1-Math.exp(-12*dt));const fim=Math.abs(goal-n)<.005;if(fim)n=goal;
+  cam.position.sub(oc.target).setLength(n).add(oc.target);last=n;if(fim){goal=null;last=0}})(t0)}
+
 const G3={Block:new THREE.BoxGeometry(1,1,1),Ball:new THREE.SphereGeometry(.5,16,12),Cylinder:new THREE.CylinderGeometry(.5,.5,1,20)},M=new Map();
 // escalada como no Roblox: 27 raios (um a cada 1/7 stud) na frente do personagem; treliça sempre; partes finas com vão também
 function climbFind(x,feet,z,fx,fz,L){const h=[];for(let i=0;i<27;i++){const y=feet+.3+i/7;h[i]=0;for(const q of L){const p=q.Position,s=q.Size;if(Math.abs(y-p.y)>s.y/2)continue;let a=0,b=9;const g=(q.Rotation||0)*Math.PI/180,C=Math.cos(g),S=Math.sin(g),ux=x-p.x,uz=z-p.z;for(const[o,d,c,w]of[[ux*C-uz*S,fx*C-fz*S,0,s.x/2],[ux*S+uz*C,fx*S+fz*C,0,s.z/2]]){if(Math.abs(d)<1e-6){if(Math.abs(o-c)>w)b=-1}else{const u=(c-w-o)/d,v=(c+w-o)/d;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}}if(a>b)continue;if(q.Mat=='Truss'){if(a<=1.6)return true}else if(a<=1.35)h[i]=1}}
@@ -5725,6 +5744,25 @@ camera.position.set(0,5,10);
 const controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=false;controls.enablePan=false;
 controls.minDistance=4;controls.maxDistance=60;controls.maxPolarAngle=Math.PI/2-0.05;
+smoothZoom(canvas,camera,controls);
+// zoom suave como no Roblox: roda do mouse, pinça e teclas I (aproxima) / O (afasta)
+function smoothZoom(cv,cam,oc){oc.enableZoom=false;let goal=null,last=0,t0=performance.now(),pinch=0;const held={},P=new Map();
+ const dist=()=>cam.position.distanceTo(oc.target),push=f=>{if(oc.enabled===false)return;goal=Math.max(oc.minDistance||.4,Math.min(oc.maxDistance,500,(goal===null?dist():goal)*f))};
+ const busy=e=>{const m=document.getElementById('esc');return (m&&!m.hidden)||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')};
+ cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY*(e.deltaMode===1?33:1);push(Math.exp(Math.max(-300,Math.min(300,d))*.0015))},{passive:false});
+ addEventListener('keydown',e=>{const c=e.code;if((c!=='KeyI'&&c!=='KeyO')||e.repeat||e.ctrlKey||e.metaKey||e.altKey||busy(e))return;held[c]=true;push(c==='KeyI'?.85:1/.85)});
+ addEventListener('keyup',e=>{held[e.code]=false});addEventListener('blur',()=>{held.KeyI=held.KeyO=false;P.clear()});
+ const gap=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||cv.__ownPinch)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2)pinch=gap()});
+ addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(P.size===2){const g=gap();if(g>0&&pinch>0)push(pinch/g);pinch=g}});
+ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{P.delete(e.pointerId)});
+ cv.__zoom=push;
+ (function z(t){requestAnimationFrame(z);const dt=Math.max(0,Math.min(.05,(t-t0)/1000));t0=t;
+  if(held.KeyI)push(Math.exp(-1.8*dt));if(held.KeyO)push(Math.exp(1.8*dt));if(goal===null)return;
+  const d=dist();if(last&&Math.abs(d-last)>1){goal=null;last=0;return}
+  let n=d*Math.pow(goal/d,1-Math.exp(-12*dt));const fim=Math.abs(goal-n)<.005;if(fim)n=goal;
+  cam.position.sub(oc.target).setLength(n).add(oc.target);last=n;if(fim){goal=null;last=0}})(t0)}
+
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,0.9));
 const sun=new THREE.DirectionalLight(0xffffff,0.9);
@@ -6032,7 +6070,7 @@ try{controls.touches={ONE:-1,TWO:-1}}catch(x){}
 const tp=new Map();let pd=0;const pdist=()=>{const a=[...tp.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
 function orbit(dx,dy){const o=camera.position.clone().sub(controls.target),sp=new THREE.Spherical().setFromVector3(o),k=2*Math.PI/innerHeight*(controls.rotateSpeed||1);
  sp.theta-=dx*k;sp.phi=Math.max(.05,Math.min(Math.PI/2-.05,sp.phi-dy*k));o.setFromSpherical(sp);camera.position.copy(controls.target).add(o);camera.lookAt(controls.target)}
-function zoom(f){const o=camera.position.clone().sub(controls.target);o.setLength(Math.max(controls.minDistance,Math.min(controls.maxDistance,o.length()*f)));camera.position.copy(controls.target).add(o)}
+canvas.__ownPinch=true;function zoom(f){canvas.__zoom&&canvas.__zoom(f)}
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===2)pd=pdist();try{canvas.setPointerCapture(e.pointerId)}catch(x){}});
 canvas.addEventListener('pointermove',e=>{const p=tp.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
  if(tp.size===1)orbit(dx,dy);else if(tp.size===2){const d=pdist();if(pd)zoom(pd/d);pd=d}});
