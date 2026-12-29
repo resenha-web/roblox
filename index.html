@@ -6067,6 +6067,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 function route(){const h=HV||'inicio';let v='inicio';
  if(h.startsWith('jogo-')){cur=G.find(x=>'jogo-'+x.id===h);if(cur){v='jogo';const g=cur;$('#jic').style.background=g.bg;$('#jic').textContent=g.e;$('#hero').style.background=g.bg;$('#hm').textContent=g.e;$('#jbb').style.background=g.bg;$('#jt').textContent=g.t;$('#jby').textContent=g.by||'Você';$('#rt').textContent=g.r?g.r+'%':'--';$('#pn').textContent=(g.p||0)+' em atividade';if(g.icon){$('#jic').style.background="url('"+g.icon+"') center/cover";$('#jic').textContent='';$('#hero').style.background=$('#jbb').style.background="url('"+g.thumb+"') center/cover";$('#hm').textContent=''}document.title=g.t}}
  else if(h==='avatar')v='avatar';
+ else if(h==='criar'){v='criar';document.title='Oficina de Jogos';window.abrirCriar&&abrirCriar()}
  document.body.dataset.v=v;$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
  $$('#sb [data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n===(v==='avatar'?'avatar':'inicio')));
  v==='avatar'?startAv():stopAv();scrollTo(0,0)}
@@ -6083,7 +6084,6 @@ function openDoc(mode,d,ed){const f=$('#gf');f.onload=()=>{setTimeout(()=>$('#pl
  f.srcdoc='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><style>'+T('st-css')+'</style>'+(mode=='play'?'<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet"><style>'+T('st-gui-css')+'</style>':'')+'</head><body>'+T('st-body')+(mode=='play'?T('st-gui-body'):'')+'<script>window.MODE='+JSON.stringify(mode)+';window.PN='+JSON.stringify(ME||'Jogador')+';window.GAME='+JSON.stringify(d||'null').replace(/</g,'\\u003c')+';window.EDIT='+JSON.stringify(ed||null).replace(/</g,'\\u003c')+';window.AVS='+JSON.stringify(S).replace(/</g,'\\u003c')+'<\/script><script>'+T('l0')+'<\/script><script>'+T('l1')+'<\/script><script>'+T('l2')+'<\/script><script>'+T('avlib')+'<\/script><script>window.GLB_B64="'+T('glb')+'"<\/script><script>'+T('st-js')+'<\/script>'+(mode=='play'?'<script>'+T('st-gui')+'<\/script>':'')+'</body></html>'}
 function showPlay(t){$('#pn2').textContent=t;$('#pl').style.cssText='';$('#play').hidden=false;document.body.style.overflow='hidden'}
 async function playUgc(g){showPlay('Carregando '+g.t+'...');let d=g.data;if(!d){try{d=await (await fetch(FBU()+'/gameData/'+g.id+'.json')).json()}catch(e){}}if(!d){toast('Não foi possível carregar o jogo.');return closeGame()}g.data=d;openDoc('play',d)}
-$('#mk').onclick=()=>{if(!ME)return toast('Escolha um nome primeiro');showPlay('Abrindo o Studio...');openDoc('edit',null)};
 // quem pode editar/excluir: o criador do jogo e os nomes em DONOS
 const DONOS=[];   // ex.: ['SeuNome'] para poder mexer em todos os jogos
 const pode=g=>!!ME&&(g.by===ME||DONOS.includes(ME));
@@ -6093,11 +6093,20 @@ addEventListener('message',async e=>{const d=e.data;if(!d||d.rbx!=='publish'||e.
  const m={id,t:g.t,by,icon:g.icon,thumb:g.thumb,data:g.data,play:true,ugc:1,r:0,p:0,e:'🎮',bg:'#335fff'};
  if(old)Object.assign(old,m);else G.push(m);const i=LG.findIndex(x=>x.id===id);if(i>=0)LG.splice(i,1);if(!ok)LG.push(m);saveLocal();renderG();painelLista();toast(ok?(old?'Alterações salvas!':'Jogo publicado!'):'Salvo só neste navegador');try{$('#gf').contentWindow.postMessage({rbx:'pubok',ok},'*')}catch(x){}});
 // ===== Painel de jogos =====
-const PJ=document.createElement('div');PJ.hidden=true;PJ.style.cssText='position:fixed;inset:0;z-index:1500;background:#111216f2;color:#fff;overflow:auto;padding:16px';
-PJ.innerHTML='<div style="max-width:760px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Painel de Jogos</h2><button data-pj="x">✕ Fechar</button></div><div id="pjl"></div></div>';document.body.append(PJ);
+const PJ=document.createElement('div');PJ.id='v-criar';PJ.className='view';PJ.hidden=true;PJ.style.cssText='position:fixed;inset:0;z-index:1500;background:#12131f;color:#fff;overflow:auto;padding:16px';
+PJ.innerHTML=`<style>
+.pjw{max-width:1000px;margin:auto}.pjw button{font:600 14px system-ui,sans-serif;cursor:pointer;border:0;border-radius:999px;padding:9px 16px;color:#fff;background:#2c2f45}
+.pjw button.on{background:#7c5cff}.pjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:16px}
+.pjc{background:#1c1e2e;border:2px solid #2c2f45;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.pjc:hover{border-color:#7c5cff}
+.pjw .pjc .abrir{border-radius:0;padding:0;background:none;text-align:left}.pjc img,.pjn{width:100%;aspect-ratio:16/10;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:44px}
+.pjc b,.pjc small{display:block;padding:4px 12px}.pjc small{opacity:.65;font-weight:400}.pja{display:flex;gap:6px;padding:10px;margin-top:auto}</style>
+<div class="pjw"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>🛠 Oficina de Jogos</h2><button data-pj="x">← Voltar ao início</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pj="t" data-id="meus" class="on">Meus jogos</button><button data-pj="t" data-id="todos">Todos os jogos</button></div><div id="pjl" class="pjg"></div></div>`;document.body.append(PJ);
 const esc2=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function painelLista(){const bt='style="padding:8px 14px;border-radius:8px;border:0;cursor:pointer;color:#fff;background:';
- PJ.querySelector('#pjl').innerHTML=G.filter(g=>g.ugc).map(g=>'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#23252b;border-radius:12px;padding:10px;margin:8px 0"><img src="'+esc2(g.icon)+'" alt="" width="64" height="64" style="border-radius:8px"><div style="flex:1;min-width:120px"><b>'+esc2(g.t)+'</b><br><small>por '+esc2(g.by)+'</small></div><button data-pj="j" data-id="'+esc2(g.id)+'" '+bt+'#02b757">Jogar</button>'+(pode(g)?'<button data-pj="e" data-id="'+esc2(g.id)+'" '+bt+'#335fff">Editar</button><button data-pj="d" data-id="'+esc2(g.id)+'" '+bt+'#d63b3b">Excluir</button>':'')+'</div>').join('')||'<p>Nenhum jogo publicado ainda.</p>'}
+let ABA='meus';
+function painelLista(){PJ.querySelectorAll('[data-pj="t"]').forEach(b=>b.classList.toggle('on',b.dataset.id===ABA));
+ const novo=ABA==='meus'?'<div class="pjc"><button class="abrir" data-pj="n"><div class="pjn" style="background:linear-gradient(135deg,#7c5cff,#22c7a9)">＋</div><b>Novo jogo</b><small>abre o seu rascunho no Studio</small></button></div>':'';
+ PJ.querySelector('#pjl').innerHTML=novo+G.filter(g=>g.ugc&&(ABA==='todos'||g.by===ME)).map(g=>{const id=esc2(g.id),p=pode(g);return '<div class="pjc"><button class="abrir" data-pj="'+(p?'e':'j')+'" data-id="'+id+'"><img src="'+esc2(g.thumb||g.icon)+'" alt=""><b>'+esc2(g.t)+'</b><small>'+(p?'toque para editar':'por '+esc2(g.by)+' · toque para jogar')+'</small></button>'+(p?'<div class="pja"><button data-pj="j" data-id="'+id+'">▶ Jogar</button><button data-pj="d" data-id="'+id+'">Excluir</button></div>':'')+'</div>'}).join('')}
 async function atualizar(){try{const u=FBU();if(!u)return;const r=await fetch(u+'/gameList.json');if(!r.ok)return;const l=await r.json()||{};
  for(let i=G.length-1;i>=0;i--)if(G[i].ugc&&!l[G[i].id]&&!LG.some(x=>x.id===G[i].id))G.splice(i,1);
  for(const id in l){const v=l[id],o=G.find(x=>x.id===id),n={id,t:v.t,by:v.by,icon:v.icon,thumb:v.thumb,play:true,ugc:1,r:0,p:0,e:'🎮',bg:'#335fff'};if(o){Object.assign(o,n);delete o.data}else G.push(n)}renderG();painelLista()}catch(e){}}
@@ -6105,13 +6114,14 @@ async function excluir(g){const local=LG.findIndex(x=>x.id===g.id);
  if(local<0){try{const u=FBU(),a=await fetch(u+'/gameList/'+g.id+'.json',{method:'DELETE'});if(!a.ok)throw 0;await fetch(u+'/gameData/'+g.id+'.json',{method:'DELETE'})}catch(e){return toast('Não deu para excluir (confira as regras do Firebase)')}}
  else{LG.splice(local,1);saveLocal()}
  G.splice(G.indexOf(g),1);renderG();painelLista();toast('Jogo excluído')}
-PJ.onclick=async e=>{const b=e.target.closest('[data-pj]');if(!b)return;const a=b.dataset.pj;if(a==='x')return PJ.hidden=true;const g=G.find(x=>x.id===b.dataset.id);if(!g)return;
- if(a==='j'){PJ.hidden=true;return playUgc(g)}
+PJ.onclick=async e=>{const b=e.target.closest('[data-pj]');if(!b)return;const a=b.dataset.pj;if(a==='x')return nav('inicio');if(a==='t'){ABA=b.dataset.id;return painelLista()}if(a==='n'){showPlay('Abrindo o Studio...');return openDoc('edit',null)}const g=G.find(x=>x.id===b.dataset.id);if(!g)return;
+ if(a==='j')return playUgc(g);
  if(!pode(g))return;
  if(a==='d'){if(b.dataset.ok)return excluir(g);b.dataset.ok=1;b.textContent='Tem certeza?';setTimeout(()=>{delete b.dataset.ok;b.textContent='Excluir'},3000);return}
  let d=g.data;if(!d){try{d=await (await fetch(FBU()+'/gameData/'+g.id+'.json')).json()}catch(x){}}if(!d)return toast('Não foi possível abrir o jogo');
- PJ.hidden=true;showPlay('Abrindo o Studio...');openDoc('edit',d,{id:g.id,t:g.t,icon:g.icon,thumb:g.thumb})};
-{const b=document.createElement('button');b.className=$('#mk').className;b.textContent='🗂 Painel de Jogos';b.onclick=()=>{if(!ME)return toast('Escolha um nome primeiro');painelLista();PJ.hidden=false;atualizar()};$('#mk').after(b)}
+ showPlay('Abrindo o Studio...');openDoc('edit',d,{id:g.id,t:g.t,icon:g.icon,thumb:g.thumb})};
+$('#mk').onclick=()=>{if(!ME)return toast('Escolha um nome primeiro');ABA='meus';location.hash='criar'};
+window.abrirCriar=()=>{painelLista();atualizar()};if(HV==='criar')route();
 // ===== Jogar =====
 $('#pb').onclick=()=>{if(cur.ugc)return playUgc(cur);if(!cur.play)return toast('Este jogo ainda não está disponível. Em breve!');
  $('#pn2').textContent='Carregando '+cur.t+'...';$('#pl').style.cssText='';$('#play').hidden=false;document.body.style.overflow='hidden';
